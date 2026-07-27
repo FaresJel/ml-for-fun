@@ -39,6 +39,29 @@ embedding = PatchEmbedding(32,4,3,128)
 emb = embedding(imgs)
 
 
+class Head(nn.Module):
+    def __init__(self,head_size):
+        super().__init__()
+        self.head_size = head_size
+        self.key = nn.Linear(n_embd,head_size)
+        self.query = nn.Linear(n_embd,head_size)
+        self.value = nn.Linear(n_embd,head_size)
+        
+    def forward(self,x):
+        K = self.key(x) #dim de x = (B,65,128)  --> K = (B,65,head_size)
+        Q = self.query(x)
+        V = self.value(x)
+        
+        att = (Q @ K.transpose(-2,-1)) * self.head_size**(-0.5)
+        att = F.softmax(att, dim=1)
+        att = att @ V
+        
+        return att
+        
+        
+        
+        
+
 class ViT(nn.Module):
     def __init__(self,n_embd,img_size,patch_size,in_channels):
         super().__init__()
