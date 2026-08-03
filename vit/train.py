@@ -13,7 +13,7 @@ import torchvision.transforms as transforms
 from torch.utils.data import DataLoader
 from torch.utils.data import random_split
 
-from model import ViT
+from vit import ViT
 
 # --- Hyperparamètres ---
 n_embd = 128

@@ -1,0 +1,9 @@
+# GPT from scratch, à l'échelle caractère
+
+Contrairement au ViT du dossier voisin, ce n'est pas un projet que j'ai conçu seul : c'est la vidéo de Karpathy, *« Let's build GPT: from scratch, in code, spelled out »*, suivie ligne par ligne, en tapant chaque bout de code moi-même plutôt qu'en clonant son repo. Le modèle est un Transformer autoregressif entraîné sur le mini-corpus tinyshakespeare, qui prédit un caractère à la fois — pas des mots, des caractères, ce qui rend le vocabulaire minuscule et le modèle facile à faire tourner sur une machine modeste.
+
+Ce que j'en retiens n'est pas tellement le résultat (un générateur de pseudo-Shakespeare, amusant mais sans prétention), plutôt la structure elle-même. La distinction entre communication et calcul dans un bloc Transformer — l'attention fait parler les tokens entre eux, le feed-forward qui suit laisse chaque token digérer ça individuellement — c'est le genre de chose qu'on peut lire dix fois sans vraiment l'intégrer, et qui devient évident après l'avoir codée une fois. Pareil pour la gymnastique sur les dimensions B, T, C (batch, position dans la séquence, canaux/embedding) : une fois qu'on a débogué à la main un `view` ou un `transpose` qui ne tombait pas juste, on arrête de la considérer comme un détail. Et la boucle d'entraînement elle-même — tirer un batch, calculer la loss, `zero_grad`, `backward`, `step` — sert de squelette de référence qu'on retrouve ensuite à peu près à l'identique ailleurs, y compris dans le ViT.
+
+Ce dépôt reste honnête sur ce point : c'est un suivi guidé, pas une implémentation originale. La valeur pour moi a été de le taper intégralement plutôt que de le lire, pas d'avoir inventé quoi que ce soit ici.
+
+Le code est dans [gpt.py](gpt.py), entraîné sur [input.txt](input.txt) (le corpus tinyshakespeare). Pour l'exécuter, depuis la racine du repo : `pip install -r requirements.txt`, puis `cd gpt && python gpt.py`.

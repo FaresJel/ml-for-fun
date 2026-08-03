@@ -13,7 +13,7 @@ test_batch().
 
 import torch
 
-from model import Block, PatchEmbedding, ViT
+from vit import Block, PatchEmbedding, ViT
 from train import device, train_loader
 
 

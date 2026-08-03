@@ -85,6 +85,11 @@ class Head(nn.Module):
     def __init__(self, head_size, n_embd, dropout):
         super().__init__()
         self.head_size = head_size
+        # bias=False : convention reprise des implémentations type GPT-2. Ce n'est pas
+        # une nécessité mathématique stricte — plutôt une économie de paramètres qui ne
+        # coûte rien en pratique, parce que la LayerNorm juste avant (voir Block) a déjà
+        # recentré l'entrée : le biais que ces couches auraient appris n'ajouterait pas
+        # grand-chose que le reste du réseau ne puisse déjà exprimer autrement.
         self.key = nn.Linear(n_embd, head_size, bias=False)
         self.query = nn.Linear(n_embd, head_size, bias=False)
         self.value = nn.Linear(n_embd, head_size, bias=False)
@@ -212,6 +217,13 @@ class Block(nn.Module):
 
     def __init__(self, num_heads, n_embd, dropout):
         super().__init__()
+        # On divise n_embd par le nombre de têtes plutôt que de donner à chaque tête
+        # la pleine dimension n_embd : chaque tête travaille dans un sous-espace plus
+        # petit, mais comme MultiAttentionHead recolle ensuite les sorties de toutes
+        # les têtes (concaténation), le total revient exactement à n_embd. Le calcul
+        # global (et le nombre de paramètres) reste donc à peu près constant, qu'on
+        # utilise 1 grosse tête ou plusieurs petites — seule la façon dont l'information
+        # est répartie entre les têtes change.
         self.head_size = n_embd // num_heads
         self.self_attention = MultiAttentionHead(num_heads, self.head_size, n_embd, dropout)
         self.ffw = FeedForward(n_embd, dropout)
@@ -274,6 +286,12 @@ class ViT(nn.Module):
 
         # n_layer blocs Transformer empilés (attention + feed-forward).
         self.blocks = nn.ModuleList([Block(n_head, n_embd, dropout) for _ in range(n_layer)])
+        # LayerNorm finale : chaque Block ajoute son résultat à x sans jamais renormaliser
+        # x lui-même (seule l'entrée de chaque sous-couche est normalisée, pas la somme
+        # résiduelle qui s'accumule). Après plusieurs blocs empilés, l'échelle de x peut
+        # donc dériver. Cette dernière LayerNorm remet tout à une échelle stable avant de
+        # présenter le token [CLS] à la couche de classification, qui reçoit ainsi des
+        # valeurs d'amplitude comparable quel que soit le nombre de blocs empilés.
         self.ln_f = nn.LayerNorm(n_embd)
         self.proj_finale = nn.Linear(n_embd, num_classes)
 
