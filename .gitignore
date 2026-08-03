@@ -1,0 +1,19 @@
+# Byte-compiled / cache files
+__pycache__/
+*.pyc
+*.pyo
+
+# Datasets (téléchargés automatiquement par torchvision, pas versionnés)
+data/
+
+# Checkpoints de modèle
+*.pt
+*.pth
+
+# Environnement virtuel
+.venv/
+venv/
+
+# Éditeur / OS
+.vscode/
+.DS_Store
