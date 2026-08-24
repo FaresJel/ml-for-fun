@@ -1,8 +1,9 @@
-# ml-for-fun
+# Deep Learning From Scratch
 
-Deux architectures de deep learning réimplémentées from scratch en PyTorch, pour apprendre en construisant plutôt qu'en lisant seulement de la théorie.
+Two deep learning architectures reimplemented from scratch in PyTorch, to actually learn transformers by building them rather than just reading about them.
 
-- [`gpt/`](gpt/README.md) — un GPT à l'échelle caractère, suivi pas à pas depuis la vidéo de Karpathy.
-- [`vit/`](vit/README.md) — un Vision Transformer entraîné sur CIFAR-10, écrit seul sans tutoriel.
+- [`gpt/`](gpt/README.md): a character-level GPT, followed step by step from Karpathy's video.
+- [`vit/`](vit/README.md): a Vision Transformer trained on CIFAR-10, written on my own without a tutorial, reusing some of the blocks from the GPT project.
+- [`jepa/`](jepa/README.md): a self-supervised Vision Transformer (I-JEPA style) built on top of the ViT above — work in progress.
 
-Chaque dossier a son propre README avec les détails techniques, les résultats et ce que j'en ai retiré.
+Each folder has its own README with the technical details, results, and what I actually took away from it.
