@@ -265,7 +265,7 @@ class ViT(nn.Module):
         Sortie  : (B, num_classes)  logits bruts, ex. (B, 10)
     """
 
-    def __init__(self, n_embd, img_size, patch_size, in_channels, n_head, n_layer, dropout, num_classes=10):
+    def __init__(self, n_embd, img_size, patch_size, in_channels, n_head, n_layer, dropout, num_classes=None):
         super().__init__()
         self.P = patch_size
         self.n_embd = n_embd
@@ -278,14 +278,18 @@ class ViT(nn.Module):
         # concaténé aux embeddings de patches. C'est nn.Parameter (et non un simple
         # tensor) précisément pour qu'il soit optimisé en même temps que le reste du
         # modèle et qu'il suive automatiquement le modèle lors d'un .to(device).
+        self.use_cls = num_classes is not None
         self.CLS = nn.Parameter(torch.zeros(1, 1, n_embd))
 
         # Positional embedding : indique à chaque token sa position dans la séquence
         # (patches + [CLS]), puisque l'attention seule est invariante à l'ordre des tokens.
-        self.positional_embedding = nn.Parameter(torch.zeros(1, self.n_patches + 1, self.n_embd))
-
+        
+        n_pos = self.n_patches + 1 if self.use_cls else self.n_patches
+        self.positional_embedding = nn.Parameter(torch.zeros(1, n_pos, n_embd))
+        
         # n_layer blocs Transformer empilés (attention + feed-forward).
         self.blocks = nn.ModuleList([Block(n_head, n_embd, dropout) for _ in range(n_layer)])
+        
         # LayerNorm finale : chaque Block ajoute son résultat à x sans jamais renormaliser
         # x lui-même (seule l'entrée de chaque sous-couche est normalisée, pas la somme
         # résiduelle qui s'accumule). Après plusieurs blocs empilés, l'échelle de x peut
@@ -293,7 +297,8 @@ class ViT(nn.Module):
         # présenter le token [CLS] à la couche de classification, qui reçoit ainsi des
         # valeurs d'amplitude comparable quel que soit le nombre de blocs empilés.
         self.ln_f = nn.LayerNorm(n_embd)
-        self.proj_finale = nn.Linear(n_embd, num_classes)
+        if self.use_cls:
+            self.proj_finale = nn.Linear(n_embd, num_classes)
 
     def forward(self, imgs):
         """Classifie un batch d'images.
@@ -311,11 +316,14 @@ class ViT(nn.Module):
 
         # On expand le token [CLS] (partagé) à la taille du batch pour pouvoir le
         # concaténer aux embeddings de patches.
-        cls_token = self.CLS  # (1, 1, n_embd)
-        cls_token = cls_token.expand(B, 1, self.n_embd)  # (B, 1, n_embd) -> (4, 1, 128)
+        if self.use_cls:
+            cls_token = self.CLS  # (1, 1, n_embd)
+            cls_token = cls_token.expand(B, 1, self.n_embd)  # (B, 1, n_embd) -> (4, 1, 128)
 
-        # Concaténation sur la dimension de séquence T (dim=1) : (B, n_patches+1, n_embd) -> (B, 65, 128)
-        x = torch.cat([cls_token, patch_embedding], dim=1)
+            # Concaténation sur la dimension de séquence T (dim=1) : (B, n_patches+1, n_embd) -> (B, 65, 128)
+            x = torch.cat([cls_token, patch_embedding], dim=1)
+        else:
+            x = patch_embedding
 
         # Ajout du positional embedding (broadcast sur la dimension batch).
         pos_embd = self.positional_embedding
@@ -328,7 +336,10 @@ class ViT(nn.Module):
 
         # Tête de classification : on ne garde que le token [CLS] (premier token de
         # la séquence), qui a appris à résumer l'information de toute l'image.
-        trained_CLS = x[:, 0, :]  # (B, n_embd) -> (B, 128)
-        logits = self.proj_finale(trained_CLS)  # (B, num_classes) -> (B, 10)
+        if self.use_cls:
+            trained_CLS = x[:, 0, :]  # (B, n_embd) -> (B, 128)
+            logits = self.proj_finale(trained_CLS)  # (B, num_classes) -> (B, 10)
 
-        return logits
+            return logits
+        else:
+            return x

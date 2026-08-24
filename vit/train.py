@@ -61,7 +61,7 @@ test_loader = DataLoader(test_dataset, batch_size=128, shuffle=False)
 
 # --- Modèle, optimiseur, scheduler ---
 
-model = ViT(n_embd=128, img_size=32, patch_size=4, in_channels=3, n_head=4, n_layer=4, dropout=0.1).to(device)
+model = ViT(n_embd=128, img_size=32, patch_size=4, in_channels=3, n_head=4, n_layer=4, dropout=0.1,num_classes = 10).to(device)
 # AdamW pour optimiser les gradients, avec un learning rate adapté au ViT.
 # weight_decay=0.05 : valeur usuelle pour l'entraînement des ViT.
 optimizer = torch.optim.AdamW(model.parameters(), lr=3e-4, weight_decay=0.05)
