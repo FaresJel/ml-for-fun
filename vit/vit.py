@@ -67,8 +67,8 @@ class Head(nn.Module):
 
     Calcule, pour chaque token, une moyenne pondérée des valeurs (V) des
     autres tokens, où les poids dépendent de la similarité entre la requête
-    (Q) du token courant et les clés (K) de tous les tokens — y compris
-    lui-même. Aucun masque causal n'est appliqué : contrairement à un GPT,
+    (Q) du token courant et les clés (K) de tous les tokens, lui-même
+    inclus. Aucun masque causal n'est appliqué : contrairement à un GPT,
     un ViT est un encodeur bidirectionnel, chaque patch doit pouvoir
     regarder tous les autres patches (y compris ceux qui le suivent).
 
@@ -86,7 +86,7 @@ class Head(nn.Module):
         super().__init__()
         self.head_size = head_size
         # bias=False : convention reprise des implémentations type GPT-2. Ce n'est pas
-        # une nécessité mathématique stricte — plutôt une économie de paramètres qui ne
+        # une nécessité mathématique stricte, plutôt une économie de paramètres qui ne
         # coûte rien en pratique, parce que la LayerNorm juste avant (voir Block) a déjà
         # recentré l'entrée : le biais que ces couches auraient appris n'ajouterait pas
         # grand-chose que le reste du réseau ne puisse déjà exprimer autrement.
@@ -222,7 +222,7 @@ class Block(nn.Module):
         # petit, mais comme MultiAttentionHead recolle ensuite les sorties de toutes
         # les têtes (concaténation), le total revient exactement à n_embd. Le calcul
         # global (et le nombre de paramètres) reste donc à peu près constant, qu'on
-        # utilise 1 grosse tête ou plusieurs petites — seule la façon dont l'information
+        # utilise 1 grosse tête ou plusieurs petites : seule la façon dont l'information
         # est répartie entre les têtes change.
         self.head_size = n_embd // num_heads
         self.self_attention = MultiAttentionHead(num_heads, self.head_size, n_embd, dropout)
@@ -279,8 +279,9 @@ class ViT(nn.Module):
         # tensor) précisément pour qu'il soit optimisé en même temps que le reste du
         # modèle et qu'il suive automatiquement le modèle lors d'un .to(device).
         self.use_cls = num_classes is not None
-        self.CLS = nn.Parameter(torch.zeros(1, 1, n_embd))
-
+        if self.use_cls : 
+            self.CLS = nn.Parameter(torch.zeros(1, 1, n_embd))
+            self.proj_finale = nn.Linear(n_embd, num_classes)
         # Positional embedding : indique à chaque token sa position dans la séquence
         # (patches + [CLS]), puisque l'attention seule est invariante à l'ordre des tokens.
         
@@ -297,10 +298,8 @@ class ViT(nn.Module):
         # présenter le token [CLS] à la couche de classification, qui reçoit ainsi des
         # valeurs d'amplitude comparable quel que soit le nombre de blocs empilés.
         self.ln_f = nn.LayerNorm(n_embd)
-        if self.use_cls:
-            self.proj_finale = nn.Linear(n_embd, num_classes)
 
-    def forward(self, imgs):
+    def forward(self, imgs, keep_idx=None):
         """Classifie un batch d'images.
 
         Args:
@@ -329,6 +328,10 @@ class ViT(nn.Module):
         pos_embd = self.positional_embedding
         x = x + pos_embd
 
+        # Pour le JEPA, on devra selectionner que certains patches avant les blocs transformers. 
+        if keep_idx is not None:
+            x = x[:, keep_idx, :] 
+            
         # Passage dans les blocs Transformer, puis LayerNorm finale.
         for block in self.blocks:
             x = block(x)

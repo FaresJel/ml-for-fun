@@ -47,6 +47,8 @@ def sample_masks(grid_size=8, n_targets=4, target_scale=(0.15, 0.2), context_sca
         target_idx = set().union(*[set(b) for b in target_blocks])
         context_block = [i for i in context_block if i not in target_idx]
         if len(context_block) >= 8:      # seuil, pas juste "non vide"
+            context_block = torch.tensor(sorted(context_block), dtype=torch.long)
+            target_blocks = [torch.tensor(sorted(b), dtype=torch.long) for b in target_blocks]
             return target_blocks, context_block
     raise RuntimeError("impossible d'échantillonner un contexte suffisant")
 
