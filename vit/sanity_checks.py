@@ -36,16 +36,16 @@ def test_module(model, x, expected_shape):
         x (Tensor): une entrée d'exemple à passer au module.
         expected_shape (tuple): la forme de sortie attendue.
     """
-    # 1. FORME — ce que le module produit vs ce qui est attendu.
+    # 1. FORME : ce que le module produit vs ce qui est attendu.
     out = model(x)
     assert out.shape == expected_shape, f"attendu {expected_shape}, obtenu {out.shape}"
 
-    # 2. PARAMÈTRES — tout ce qui doit être appris est-il enregistré ?
+    # 2. PARAMÈTRES : tout ce qui doit être appris est-il enregistré ?
     for name, p in model.named_parameters():
         print(f"{name:40s} {tuple(p.shape)}")
     print("total params:", sum(p.numel() for p in model.parameters()))
 
-    # 3. GRADIENTS — tous les paramètres reçoivent-ils un gradient ?
+    # 3. GRADIENTS : tous les paramètres reçoivent-ils un gradient ?
     out.sum().backward()
     for name, p in model.named_parameters():
         if p.grad is None:

@@ -2,15 +2,15 @@
 
 Implémentation suivie ligne par ligne depuis la vidéo de Karpathy
 « Let's build GPT: from scratch, in code, spelled out ». Le modèle prédit,
-à partir d'une suite de caractères, le caractère suivant le plus probable —
-c'est un GPT au sens plein (Transformer autoregressif), juste appliqué à des
+à partir d'une suite de caractères, le caractère suivant le plus probable.
+C'est un GPT au sens plein (Transformer autoregressif), juste appliqué à des
 caractères plutôt qu'à des mots, et entraîné sur un tout petit corpus.
 
 Convention de notation des formes de tenseurs utilisée dans ce fichier :
 (B, T, C) où
     B = batch size       (nombre de séquences traitées en parallèle)
     T = time              (position dans la séquence : combien de tokens de contexte, jusqu'à block_size)
-    C = channels          (dimension d'embedding, n_embd — sauf en toute dernière sortie
+    C = channels          (dimension d'embedding, n_embd, sauf en toute dernière sortie
                             du modèle, où C devient vocab_size : un score par caractère possible)
 """
 
@@ -123,7 +123,7 @@ class Head(nn.Module):
         self.value = nn.Linear(n_embd, head_size, bias=False)
         # Le masque causal : une matrice triangulaire inférieure (1 sous la diagonale, 0
         # au-dessus). register_buffer (et non nn.Parameter) car ce n'est pas un poids
-        # entraîné — c'est une constante fixe — mais on veut quand même qu'elle suive le
+        # entraîné mais une constante fixe, et on veut quand même qu'elle suive le
         # modèle sur GPU et qu'elle soit sauvegardée avec lui, ce qu'un simple attribut
         # Python ne ferait pas.
         self.register_buffer("tril", torch.tril(torch.ones(block_size, block_size)))
